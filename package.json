@@ -1,13 +1,16 @@
 {
-  "name": "10d10s-bonus-gpt2-image",
-  "version": "1.0.0",
-  "description": "Claude Code skill for generating images with OpenAI's gpt-image-2 model. Course bonus for 10 Days 10 Skills.",
+  "name": "gpt-image-generation",
+  "version": "2.0.0",
+  "description": "Claude Code skill: GPT Image Generation - OpenAI GPT Image 2.5 Sunburst / Flare and 2.6 through the API, or through the Codex CLI on a ChatGPT plan.",
   "type": "module",
   "bin": {
     "gpt2-image": "./generate.mjs"
   },
+  "scripts": {
+    "doctor": "node doctor.mjs"
+  },
   "dependencies": {
-    "openai": "^6.34.0"
+    "openai": "^6.42.0"
   },
   "license": "MIT"
 }

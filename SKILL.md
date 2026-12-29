@@ -1,46 +1,60 @@
 ---
 name: gpt2-image
-description: Generate and edit images using OpenAI's gpt-image-2 model (the latest GPT Image). Supports text-to-image, reference-image editing, masked inpainting, and high-res up to 4K (3840x2160 / 2160x3840). Use when the user wants to create or edit images with OpenAI / gpt-image-2 specifically, asks for "gpt2 image", "gpt image 2", or explicitly wants OpenAI image output instead of Gemini/Nano Banano.
+description: GPT Image Generation - make and edit images with OpenAI's newest GPT Image models. GPT Image 2.5 Sunburst by default, 2.5 Flare for fast drafts, GPT Image 2.6 for SVG logos, short GIF loops and circle-to-edit. Text-to-image, edits with up to several reference images, masked inpainting, transparent backgrounds, sizes up to 4K. Runs on an OpenAI API key, or free on a ChatGPT plan through the Codex CLI. Use when the user wants an image from OpenAI, ChatGPT or GPT Image, says "gpt image", "gpt 2.5", "gpt 2.6", "sunburst", "flare", "gpt2 image", wants an SVG logo or a GIF from a prompt, or when another skill calls gpt2-image.
 allowed-tools: Read, Write, Edit, Bash, Glob
 ---
 
-# GPT Image 2 (OpenAI gpt-image-2)
+# GPT Image Generation
 
-Generate and edit images using OpenAI's latest `gpt-image-2` model. This skill is locked to `gpt-image-2` — do not downgrade to `gpt-image-1`, `gpt-image-1.5`, or `gpt-image-1-mini`.
+The folder is called `gpt2-image` because other skills (Podium, the landing page builder and more) call it by that name. Keep the name; the models inside are current.
+
+## Which model
+
+| `--model` | Model | Use it for |
+|---|---|---|
+| `sunburst` (default) | `gpt-image-2.5-sunburst` | Everything, above all faces, edits, references and text |
+| `flare` | `gpt-image-2.5-flare` | Fast drafts and many variations |
+| `2.6` | `gpt-image-2.6-sunburst` | SVG logos, short looping GIFs, edits marked with a circle or arrow, or when the user asks for 2.6 |
+| `flare-2.6` | `gpt-image-2.6-flare` | Fast 2.6 drafts |
+| `2` | `gpt-image-2` | Only to match older work |
+
+Keep Sunburst 2.5 as the default for photos and general work; reach for 2.6 when its extra features are needed.
+
+## Two routes: API key or Codex
+
+Run the setup check first when you are not sure what the user has:
+
+```bash
+node ~/.claude/skills/gpt2-image/doctor.mjs           # what is installed, and the next step
+node ~/.claude/skills/gpt2-image/doctor.mjs --online  # also tests the key (free, no image)
+```
+
+1. **API (`--via api`, default when `OPENAI_API_KEY` is set).** All models and features below. Pay per image; the runner prints the cost of every call.
+2. **Codex (`--via codex`, used automatically when there is no key but Codex is logged in).** Runs `codex exec` on the user's ChatGPT plan, so there is no API charge. You can't pick the image model, and masks, SVG, GIF, transparency and `--n` are API-only. The runner sets the Codex model explicitly (`-m gpt-6-astra`; change it with `--codex-model`), runs Codex in a workspace-write sandbox in the output folder, and tells it to make one `image_generation` call and save the raw image without Python or PIL (otherwise it may add Arial text on top). Describe the fonts you want in the prompt. About 40 s an image.
+
+```bash
+node ~/.claude/skills/gpt2-image/generate.mjs --via codex \
+  --prompt "A photorealistic beige coffee mug on a wooden table, soft morning light" \
+  --ref style.png --output mug.png
+```
+
+If the API answers "no credit", "insufficient_quota" or "organization must be verified", tell the user and offer `--via codex` when doctor shows Codex READY.
+
+## Only on 2.6
+
+- `--complexity low|medium|high`: how much it plans before drawing (default high, no extra fee). Use `low` for changing one detail, `high` for open briefs and dense layouts.
+- `--format svg`: an editable vector logo or icon, one per call, from a prompt or from a `--ref` picture. `--background transparent` works. A text model writes the paths (`--svg-model`, default `gpt-6.3-astra`) and is billed on top, so the printed cost is only part of it.
+- `--format gif --frames 9 --frame-ms 200`: a short loop. Describe a starting pose to return to and keep the camera still.
+- `--markup overlay.png`: a transparent PNG, same size as the first `--ref`, with a circle or arrow on the thing to change. Say "remove the red circle from the finished image". It can't be combined with `--mask`.
 
 ## Setup
 
-### Step 1: Get an OpenAI API key
+`doctor.mjs` prints the exact next step. In short:
 
-1. Go to https://platform.openai.com/api-keys
-2. Click **Create new secret key**
-3. Copy the key (starts with `sk-`) and save it somewhere safe
-
-### Step 2: Complete Organization Verification (REQUIRED for gpt-image-2)
-
-`gpt-image-2` refuses to run until your OpenAI organization is verified. This is a one-time step.
-
-1. Go to https://platform.openai.com/settings/organization/general
-2. Complete identity verification
-3. Wait up to 15 minutes for the verification to activate
-
-### Step 3: Export your API key
-
-```bash
-# macOS / Linux
-export OPENAI_API_KEY=sk-your-key-here
-
-# Windows PowerShell
-$env:OPENAI_API_KEY="sk-your-key-here"
-```
-
-### Step 4: Install the SDK (one-time)
-
-```bash
-npm install openai --prefix ~/.claude/skills/gpt2-image
-```
-
-The runner script resolves `openai` from the skill folder, so you only install it once here.
+- **SDK (once):** `npm install --prefix ~/.claude/skills/gpt2-image`
+- **API key:** create one at https://platform.openai.com/api-keys and save it as the `OPENAI_API_KEY` environment variable (Windows: `setx OPENAI_API_KEY "sk-..."`; macOS/Linux: add `export OPENAI_API_KEY="sk-..."` to `~/.zshrc` or `~/.bashrc`). Open a new terminal afterwards. Never write the key into a file in a project.
+- **Organization verification:** OpenAI may refuse GPT Image until the organization is verified at https://platform.openai.com/settings/organization/general (up to 15 minutes to take effect).
+- **Codex (optional, ChatGPT plan):** `npm i -g @openai/codex`, then `codex login` (browser).
 
 ## Quick Start — Generate
 
@@ -87,16 +101,19 @@ node ~/.claude/skills/gpt2-image/generate.mjs \
 | `--prompt`        | quoted string                                    | (required)      | |
 | `--output`        | path                                             | `output.png`    | For `n>1`, files become `output-1.png`, `output-2.png`, … |
 | `--size`          | `1024x1024`, `1536x1024`, `1024x1536`, `2048x2048`, `2560x1440`, `3840x2160`, `2160x3840`, `auto` | `1024x1024` | Both edges must be multiples of 16, max edge 3840, ratio ≤ 3:1, pixels between 655,360 and 8,294,400. `2560x1440` = 2K (upper reliability boundary). Above 2K (`3,686,400` px) is experimental. |
-| `--quality`       | `low`, `medium`, `high`, `auto`                  | `high`          | Use `low` for fast drafts. For posters with text, `medium` often renders text more reliably and is faster. |
-| `--format`        | `png`, `jpeg`, `webp`                            | `png`           | `jpeg` is faster than `png` |
+| `--quality`       | `low`, `medium`, `high`, `xhigh`, `max`, `auto`  | model's choice  | `low` for drafts, `medium` or `high` for finals and small text. `xhigh` and `max` cost more; use them when `high` falls short. |
+| `--format`        | `png`, `jpeg`, `webp` (+ `svg`, `gif` on 2.6)    | `png`           | `jpeg` is faster than `png` |
 | `--compression`   | `0`–`100`                                        | —               | Only for `jpeg` / `webp` |
-| `--background`    | `opaque`, `auto`                                 | —               | `gpt-image-2` does NOT support `transparent` |
+| `--background`    | `opaque`, `auto`, `transparent`                  | —               | `transparent` works on 2.5 and 2.6 with png, webp or svg |
 | `--moderation`    | `auto`, `low`                                    | `auto`          | `low` = less restrictive |
 | `--n`             | `1`–`4`                                          | `1`             | |
 | `--ref`           | path (repeatable)                                | —               | Switches to edit mode. Triggers high-fidelity image input (higher token cost). |
 | `--mask`          | path                                             | —               | Requires at least one `--ref`. PNG with alpha channel; transparent = area to replace. |
+| `--model`         | `sunburst`, `flare`, `2.6`, `flare-2.6`, `2`, or a full model id | `sunburst` | API route only |
+| `--via`           | `api`, `codex`                                   | `api` if a key is set, else `codex` | See "Two routes" |
+| `--codex-model`   | Codex model id                                   | `gpt-6-astra`   | Codex route only |
 
-## Size Constraints (gpt-image-2)
+## Size Constraints
 
 - Max edge ≤ **3840 px**
 - Both edges must be **multiples of 16**
@@ -107,7 +124,7 @@ If you need custom sizes, validate against all four constraints before passing.
 
 ## Prompting Fundamentals
 
-Distilled from OpenAI's official `gpt-image-2` prompting guide.
+Distilled from OpenAI's image prompting guide (checked 2026-12-20).
 
 **Structure:** Write prompts in a consistent order — `scene/background → subject → key details → constraints → intended use`. State the use case ("ad", "UI mock", "infographic", "slide") so the model picks the right level of polish.
 
@@ -156,26 +173,24 @@ Distilled from OpenAI's official `gpt-image-2` prompting guide.
 
 ## Important Notes
 
-- **Model is pinned** to `gpt-image-2`. Do not swap in older variants.
-- **No transparent backgrounds** on `gpt-image-2`. If the user asks for transparency, tell them to use `nano-banano-pro` (Gemini 3 Pro) instead.
-- **Reference images are always high-fidelity** on `gpt-image-2` — no `input_fidelity` parameter; the API rejects it. Factor higher input-token cost for edits with refs.
+- **Transparent backgrounds** work on 2.5 and 2.6: `--background transparent`. Check the alpha channel before using the file.
+- **References** are always read in high fidelity. Never send `input_fidelity`; the API rejects it. Each reference adds input cost.
+- **If part of an image must stay pixel-identical**, paste the approved edit back into the original. A model edit can shift details elsewhere.
+- **Change one setting at a time** when tuning: quality or complexity or the prompt.
 - **Latency**: complex prompts can take up to ~2 minutes. Very long prompts at `quality=high` sometimes silently error — fall back to `quality=medium` with a tightened prompt.
 - **Revised prompt**: Image API returns the generated image only; use the Responses API if you need the model's revised prompt (not covered by this skill's runner).
 
-## Pricing Reference (approx. per image)
+## Pricing
 
-| Size        | Low    | Medium  | High    |
-|-------------|--------|---------|---------|
-| 1024x1024   | $0.006 | $0.053  | $0.211  |
-| 1024x1536   | $0.005 | $0.041  | $0.165  |
-| 1536x1024   | $0.005 | $0.041  | $0.165  |
-
-Larger sizes (2K, 4K) scale proportionally to pixel count. Edits add input-token cost for reference images.
+Billed by tokens: $5 per million text tokens in, $8 per million image tokens in, $30 per million image tokens out (OpenAI pricing, checked 2026-12-20). The runner prints the cost after each call. Larger sizes, higher quality and more references cost more.
 
 ## Troubleshooting
 
-- **"Organization must be verified"** → complete API Organization Verification at https://platform.openai.com/settings/organization/general before using `gpt-image-2`. Can take up to 15 minutes to activate.
-- **"Connection error" on long prompts** → reduce prompt length or drop from `high` to `medium` quality. Sometimes gpt-image-2 silently times out on very dense instructions at high quality.
+- **Not sure what is set up** → `node ~/.claude/skills/gpt2-image/doctor.mjs`.
+- **"No API credit left" / insufficient_quota** → add credit, or run with `--via codex`.
+- **Codex "model not supported"** → try `--codex-model gpt-6.3-astra` (API-key logins) or update Codex (`npm i -g @openai/codex`).
+- **"Organization must be verified"** → complete API Organization Verification at https://platform.openai.com/settings/organization/general and try again. Can take up to 15 minutes to activate.
+- **"Connection error" on long prompts** → reduce prompt length or drop from `high` to `medium` quality. Very dense instructions can time out at high quality.
 - **"Invalid size"** → check the four size constraints above.
-- **"Cannot find module 'openai'"** → run `npm install openai --prefix ~/.claude/skills/gpt2-image`.
+- **"Cannot find module 'openai'"** → run `npm install --prefix ~/.claude/skills/gpt2-image`, or run `doctor.mjs`.
 - **Mask has no effect** → confirm the mask PNG has an alpha channel (not a plain black/white PNG).
