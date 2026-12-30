@@ -4,6 +4,17 @@ Make and edit images with OpenAI's newest GPT Image models, straight from Claude
 
 ![Cover](cover.jpg)
 
+## At a glance
+
+- **What it makes:** images saved to your folder (PNG, JPG or WEBP, transparent cut-outs, and with GPT Image 2.6 also SVG logos and GIF loops), from a prompt or edited from your own pictures.
+- **Good for:** product photos placed in a new scene with the label kept intact; posters, ads and UI mock-ups; editable SVG logos; fast cheap drafts before a high-quality final.
+- **Models and tools:** OpenAI GPT Image 2.5 Sunburst (default), 2.5 Flare (fast drafts) and GPT Image 2.6 (SVG, GIF, markup edits) through the API. Optional: the Codex CLI route on a ChatGPT plan (no model choice; masks, SVG, GIF and transparency are API-only).
+- **What you need:** Node 18+ and `npm install` in the skill folder. Then either an OpenAI API key (`OPENAI_API_KEY`, with a little credit; OpenAI may ask you to verify your organization once), or the Codex CLI logged in with ChatGPT: `npm i -g @openai/codex`, then `codex login`. `node doctor.mjs` shows which route is ready.
+- **Cost:** in our tests about $0.007 for a Flare draft and about $0.015 for a Sunburst medium image; high quality and 4K cost more. The skill prints the cost of every image. The Codex route has no API charge (it uses your ChatGPT plan's allowance).
+- **Time:** usually under a minute; complex prompts can take up to about 2 minutes.
+- **Works with:** nano-banano-pro (the Nano Banana 3 image skill), podium, landing-page-builder, comics-maker, brand-kit.
+- **Install:** Members: copy the install prompt from the skill's page at guyaga.club. Or by hand: `git clone https://github.com/guyaga/gpt-image-generation ~/.claude/skills/gpt2-image`
+
 ## What it makes
 
 - Images from a prompt: photos, posters, ads, infographics, UI mock-ups, comics.
@@ -93,3 +104,7 @@ Main flags: `--model sunburst|flare|2.6|flare-2.6`, `--quality low|medium|high|x
 | Mask does nothing | The mask PNG needs an alpha channel; transparent pixels are the area to replace. |
 
 Works well with the Nano Banana 3 image skill: install both and pick per job.
+
+---
+
+Made by Guy Aga for **Sparta by Guyaga**, the Hebrew-first AI club at https://guyaga.club. Members get the step-by-step video for this skill, the courses, hourly AI news and the community.

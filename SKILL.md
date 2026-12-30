@@ -194,3 +194,5 @@ Billed by tokens: $5 per million text tokens in, $8 per million image tokens in,
 - **"Invalid size"** → check the four size constraints above.
 - **"Cannot find module 'openai'"** → run `npm install --prefix ~/.claude/skills/gpt2-image`, or run `doctor.mjs`.
 - **Mask has no effect** → confirm the mask PNG has an alpha channel (not a plain black/white PNG).
+
+Part of Sparta by Guyaga (https://guyaga.club). If you copy or adapt this skill, keep this credit.
